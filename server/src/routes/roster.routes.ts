@@ -6,10 +6,12 @@ import {
   overrideAssignment,
   applyResolution,
   publishRoster,
+  getInitialState,
 } from '../controllers/roster.controller.js';
 
 const router = Router();
 
+router.get('/initial-state', getInitialState);
 router.get('/', listRosters);
 router.post('/generate', generateRoster);
 router.get('/:id', getRosterById);

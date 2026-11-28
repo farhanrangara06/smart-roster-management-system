@@ -7,6 +7,17 @@ import {
 
 const API_BASE = '/api';
 
+export async function fetchInitialState(): Promise<{
+  meta: OrganizationMeta;
+  roster: Roster | null;
+  assignments: RosterAssignment[];
+  conflicts: RosterConflict[];
+}> {
+  const res = await fetch(`${API_BASE}/rosters/initial-state`);
+  if (!res.ok) throw new Error('Failed to load initial application state');
+  return res.json();
+}
+
 export async function fetchMeta(): Promise<OrganizationMeta> {
   const res = await fetch(`${API_BASE}/meta/organization`);
   if (!res.ok) throw new Error('Failed to load organization metadata');

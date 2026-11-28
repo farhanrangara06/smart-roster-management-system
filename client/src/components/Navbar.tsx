@@ -73,8 +73,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* 5 View Switcher Tabs */}
-          <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-xl space-x-1 border border-slate-200/80">
+          {/* 5 View Switcher Tabs (Responsive Scrollable) */}
+          <nav className="flex items-center bg-slate-100 p-1 rounded-xl space-x-1 border border-slate-200/80 overflow-x-auto max-w-[50%] sm:max-w-none">
             {views.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeView === tab.id;
@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => onViewChange(tab.id)}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                     isActive
                       ? 'bg-white text-indigo-700 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'

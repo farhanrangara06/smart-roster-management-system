@@ -14,6 +14,7 @@ import {
   ShiftStatus,
 } from './types/index.js';
 import {
+  fetchInitialState,
   fetchMeta,
   fetchRosterDetails,
   fetchRosters,
@@ -67,15 +68,15 @@ export const App: React.FC = () => {
     setTimeout(() => setToast(null), 4500);
   };
 
-  // 1. Initial Load: Metadata and Existing Rosters
+  // 1. Initial Load: Metadata and Existing Rosters via Single Cached Call
   useEffect(() => {
     async function init() {
       try {
         setIsLoading(true);
-        const [metaData, rostersData] = await Promise.all([fetchMeta(), fetchRosters()]);
-        setMeta(metaData);
+        const data = await fetchInitialState();
+        setMeta(data.meta);
 
-        // Generate date array for November 2026 (or current roster month)
+        // Generate date array for November 2026
         const year = 2026;
         const month = 11;
         const daysInMonth = 30;
@@ -85,14 +86,11 @@ export const App: React.FC = () => {
         }
         setDates(dateList);
 
-        if (rostersData && rostersData.length > 0) {
-          const latestRoster = rostersData[0];
-          const details = await fetchRosterDetails(latestRoster.id);
-          setCurrentRoster(details.roster);
-          setAssignments(details.assignments);
-          setConflicts(details.conflicts);
+        if (data.roster) {
+          setCurrentRoster(data.roster);
+          setAssignments(data.assignments);
+          setConflicts(data.conflicts);
         } else {
-          // If no roster exists yet, auto-trigger generation
           await handleGenerateRoster();
         }
       } catch (err: any) {

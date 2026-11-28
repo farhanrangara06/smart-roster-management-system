@@ -14,6 +14,11 @@ import {
   SchedulingContext,
 } from '../types/index.js';
 
+// In-memory cache for instant loads
+let cachedContext: SchedulingContext | null = null;
+let cachedContextTimestamp = 0;
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
 // Helper to chunk arrays for Supabase batch operations
 function chunkArray<T>(items: T[], size: number): T[][] {
   const result: T[][] = [];
@@ -23,8 +28,13 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return result;
 }
 
-// Helper to construct scheduling context from Supabase
-async function fetchSchedulingContext(year: number, month: number): Promise<SchedulingContext> {
+// Helper to construct scheduling context from Supabase with caching
+export async function fetchSchedulingContext(year: number, month: number, forceRefresh = false): Promise<SchedulingContext> {
+  const now = Date.now();
+  if (!forceRefresh && cachedContext && now - cachedContextTimestamp < CACHE_TTL_MS && cachedContext.year === year && cachedContext.month === month) {
+    return cachedContext;
+  }
+
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const dates: string[] = [];
   for (let day = 1; day <= daysInMonth; day++) {
@@ -69,7 +79,7 @@ async function fetchSchedulingContext(year: number, month: number): Promise<Sche
     ),
   }));
 
-  return {
+  cachedContext = {
     year,
     month,
     daysInMonth,
@@ -82,6 +92,73 @@ async function fetchSchedulingContext(year: number, month: number): Promise<Sche
     assignments: assignments || [],
     availabilities: availabilities || [],
   };
+  cachedContextTimestamp = now;
+
+  return cachedContext;
+}
+
+// In-memory cache for full roster details
+let cachedRosterPayload: any = null;
+let cachedRosterTimestamp = 0;
+
+export async function getInitialState(req: Request, res: Response) {
+  try {
+    const now = Date.now();
+    if (cachedRosterPayload && now - cachedRosterTimestamp < CACHE_TTL_MS) {
+      return res.json(cachedRosterPayload);
+    }
+
+    const year = 2026;
+    const month = 11;
+    const context = await fetchSchedulingContext(year, month);
+
+    // Get latest roster
+    const { data: rosters } = await supabase
+      .from('rosters')
+      .select('*')
+      .eq('year', year)
+      .eq('month', month)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    const latestRoster = rosters && rosters.length > 0 ? rosters[0] : null;
+
+    let assignments: any[] = [];
+    let conflicts: any[] = [];
+
+    if (latestRoster) {
+      const [
+        { data: aData },
+        { data: cData },
+      ] = await Promise.all([
+        supabase.from('roster_assignments').select('*').eq('roster_id', latestRoster.id).order('date', { ascending: true }),
+        supabase.from('roster_conflicts').select('*').eq('roster_id', latestRoster.id).order('detected_at', { ascending: false }),
+      ]);
+      assignments = aData || [];
+      conflicts = cData || [];
+    }
+
+    cachedRosterPayload = {
+      meta: {
+        pods: context.pods,
+        employees: context.employees,
+        brands: context.brands,
+        processes: context.processes,
+        brandProcesses: context.brandProcesses,
+        assignments: context.assignments,
+        availabilities: context.availabilities,
+      },
+      roster: latestRoster,
+      assignments,
+      conflicts,
+    };
+    cachedRosterTimestamp = now;
+
+    return res.json(cachedRosterPayload);
+  } catch (err: any) {
+    console.error('Error in getInitialState:', err);
+    return res.status(500).json({ error: err.message });
+  }
 }
 
 export async function listRosters(req: Request, res: Response) {
@@ -242,6 +319,9 @@ export async function generateRoster(req: Request, res: Response) {
       .select()
       .single();
 
+    // Invalidate cached initial state
+    cachedRosterPayload = null;
+
     if (updErr) return res.status(500).json({ error: updErr.message });
 
     return res.json({
@@ -349,6 +429,8 @@ export async function overrideAssignment(req: Request, res: Response) {
         total_conflicts: newConflicts.length,
       })
       .eq('id', rosterId);
+
+    cachedRosterPayload = null;
 
     return res.json({
       success: true,
