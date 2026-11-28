@@ -4,9 +4,11 @@
 
 ---
 
-## 🚀 Live Application & Tech Stack
-- **Frontend**: React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons
-- **Backend**: Node.js, Express, TypeScript, Zod
+## 🚀 Live Application & Deployment Links
+- **Live Production URL**: [https://smart-roster-management-system-rouge.vercel.app](https://smart-roster-management-system-rouge.vercel.app)
+- **GitHub Repository**: [https://github.com/farhanrangara06/smart-roster-management-system](https://github.com/farhanrangara06/smart-roster-management-system)
+- **Frontend Stack**: React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons
+- **Backend Stack**: Node.js, Express, TypeScript, Zod, Serverless Functions
 - **Database**: Supabase PostgreSQL (Managed Relational 3NF with Row-Level Security)
 - **Engine**: Custom Multi-Pass Constraint Satisfaction (CSP) Heuristic Engine with Incremental Revalidation and Automated Backup Recommendation
 
